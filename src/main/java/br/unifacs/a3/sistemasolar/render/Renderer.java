@@ -9,7 +9,9 @@ import com.jogamp.opengl.GL2GL3;
 import com.jogamp.opengl.GLAutoDrawable;
 import com.jogamp.opengl.GLEventListener;
 import com.jogamp.opengl.fixedfunc.GLMatrixFunc;
+import com.jogamp.opengl.util.texture.Texture;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.DoubleConsumer;
 
 public final class Renderer implements GLEventListener {
@@ -23,6 +25,7 @@ public final class Renderer implements GLEventListener {
     private final DoubleConsumer updateFrame;
     private final SphereMesh sphere = new SphereMesh();
     private final OrbitRing orbitRing = new OrbitRing();
+    private final TextureManager textures = new TextureManager();
 
     private boolean hasPreviousFrame;
     private long previousFrameNanos;
@@ -74,6 +77,10 @@ public final class Renderer implements GLEventListener {
         System.out.println("Malha esférica: " + sphere.data().vertexCount() + " vértices, "
                 + sphere.data().triangleCount() + " triângulos" + (wireframe ? " (wireframe)" : ""));
 
+        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_TEXTURE_ENV_MODE, GL2.GL_MODULATE);
+        textures.load(gl, scene.sun());
+        System.out.println("Texturas carregadas: " + textures.loadedCount());
+
         hasPreviousFrame = false;
     }
 
@@ -108,7 +115,9 @@ public final class Renderer implements GLEventListener {
 
     @Override
     public void dispose(GLAutoDrawable drawable) {
-        sphere.dispose(drawable.getGL().getGL2());
+        GL2 gl = drawable.getGL().getGL2();
+        sphere.dispose(gl);
+        textures.dispose(gl);
         System.out.println("Contexto OpenGL encerrado; recursos liberados.");
     }
 
@@ -173,10 +182,22 @@ public final class Renderer implements GLEventListener {
         gl.glPushMatrix();
         gl.glMultMatrixf(CelestialTransforms.local(body, days).toArray(), 0);
         Lighting.setEnabled(gl, isLitByTheSun(body));
-        Rgb color = body.getFallbackColor();
-        gl.glColor3f(color.red(), color.green(), color.blue());
+        applySurface(gl, body);
         sphere.draw(gl);
         gl.glPopMatrix();
+    }
+
+    private void applySurface(GL2 gl, CelestialBody body) {
+        Optional<Texture> texture = textures.textureFor(body);
+        if (texture.isPresent()) {
+            gl.glEnable(GL.GL_TEXTURE_2D);
+            TextureManager.bindNorthUp(gl, texture.get());
+            gl.glColor3f(1f, 1f, 1f);
+        } else {
+            gl.glDisable(GL.GL_TEXTURE_2D);
+            Rgb color = body.getFallbackColor();
+            gl.glColor3f(color.red(), color.green(), color.blue());
+        }
     }
 
     boolean isLitByTheSun(CelestialBody body) {
