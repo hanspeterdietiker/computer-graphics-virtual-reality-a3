@@ -1,5 +1,6 @@
 package br.unifacs.a3.sistemasolar.app;
 
+import br.unifacs.a3.sistemasolar.render.RenderSettings;
 import br.unifacs.a3.sistemasolar.render.Renderer;
 import br.unifacs.a3.sistemasolar.render.Scene;
 import com.jogamp.opengl.GLCapabilities;
@@ -29,10 +30,10 @@ public final class Window {
     private final AtomicBoolean closing = new AtomicBoolean(false);
 
     public Window() {
-        this(false);
+        this(RenderSettings.DEFAULT);
     }
 
-    public Window(boolean wireframe) {
+    public Window(RenderSettings settings) {
         GLCapabilities capabilities = new GLCapabilities(GLProfile.get(GLProfile.GL2));
         capabilities.setDoubleBuffered(true);
         capabilities.setDepthBits(24);
@@ -42,7 +43,7 @@ public final class Window {
         Scene scene = Scene.solarSystem();
         CameraFocus focus = new CameraFocus(scene.camera(), scene.sun());
         InputController input = new InputController(scene, focus, this::close);
-        canvas.addGLEventListener(new Renderer(scene, wireframe, new FrameUpdater(input, scene.clock(), focus)));
+        canvas.addGLEventListener(new Renderer(scene, settings, new FrameUpdater(input, scene.clock(), focus)));
         registerInput(input);
 
         animator = new FPSAnimator(canvas, FPS, true);
