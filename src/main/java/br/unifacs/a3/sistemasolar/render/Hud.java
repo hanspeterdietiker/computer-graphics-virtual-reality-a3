@@ -43,8 +43,20 @@ public final class Hud {
 
     private void drawWithShadow(String line, int x, int y) {
         text.setColor(0f, 0f, 0f, 0.85f);
-        text.draw(line, x + SHADOW_OFFSET, y - SHADOW_OFFSET);
+        drawGlyphByGlyph(line, x + SHADOW_OFFSET, y - SHADOW_OFFSET);
         text.setColor(1f, 1f, 1f, 1f);
-        text.draw(line, x, y);
+        drawGlyphByGlyph(line, x, y);
+    }
+
+    private void drawGlyphByGlyph(String line, int x, int y) {
+        float penX = x;
+        for (String glyph : glyphs(line)) {
+            text.draw(glyph, Math.round(penX), y);
+            penX += text.getCharWidth(glyph.charAt(0));
+        }
+    }
+
+    static List<String> glyphs(String line) {
+        return line.chars().mapToObj(Character::toString).toList();
     }
 }

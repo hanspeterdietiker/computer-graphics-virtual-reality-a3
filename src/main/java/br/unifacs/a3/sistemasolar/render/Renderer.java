@@ -4,6 +4,7 @@ import br.unifacs.a3.sistemasolar.camera.Camera;
 import br.unifacs.a3.sistemasolar.modelo.CelestialBody;
 import br.unifacs.a3.sistemasolar.modelo.PlanetaryRings;
 import br.unifacs.a3.sistemasolar.modelo.Rgb;
+import com.jogamp.opengl.DebugGL2;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GL2GL3;
@@ -22,8 +23,10 @@ public final class Renderer implements GLEventListener {
 
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
+    static final int SWAP_INTERVAL_WITHOUT_VSYNC = 0;
+
     private final Scene scene;
-    private final boolean wireframe;
+    private final RenderSettings settings;
     private final FrameController frameController;
     private final SphereMesh sphere = new SphereMesh();
     private final StarrySky starrySky = new StarrySky(sphere);
@@ -43,27 +46,37 @@ public final class Renderer implements GLEventListener {
     }
 
     public Renderer(boolean wireframe) {
-        this(Scene.solarSystem(), wireframe);
+        this(Scene.solarSystem(), new RenderSettings(wireframe, false));
     }
 
-    private Renderer(Scene scene, boolean wireframe) {
-        this(scene, wireframe, scene.clock()::advance);
+    private Renderer(Scene scene, RenderSettings settings) {
+        this(scene, settings, scene.clock()::advance);
     }
 
-    public Renderer(Scene scene, boolean wireframe, FrameController frameController) {
+    public Renderer(Scene scene, RenderSettings settings, FrameController frameController) {
         this.scene = Objects.requireNonNull(scene, "scene");
-        this.wireframe = wireframe;
+        this.settings = Objects.requireNonNull(settings, "settings");
         this.frameController = Objects.requireNonNull(frameController, "frameController");
     }
 
     @Override
     public void init(GLAutoDrawable drawable) {
+        if (settings.debugGl()) {
+            drawable.setGL(new DebugGL2(drawable.getGL().getGL2()));
+        }
         GL2 gl = drawable.getGL().getGL2();
 
         System.out.println("OpenGL " + gl.glGetString(GL.GL_VERSION)
                 + " | " + gl.glGetString(GL.GL_RENDERER)
-                + " | " + gl.glGetString(GL.GL_VENDOR));
+                + " | " + gl.glGetString(GL.GL_VENDOR)
+                + (settings.debugGl() ? " | DebugGL2 ativo" : ""));
 
+        configureFixedPipeline(gl);
+        loadResources(gl);
+        hasPreviousFrame = false;
+    }
+
+    private void configureFixedPipeline(GL2 gl) {
         gl.glClearColor(0f, 0f, 0f, 1f);
 
         gl.glEnable(GL.GL_DEPTH_TEST);
@@ -73,23 +86,22 @@ public final class Renderer implements GLEventListener {
         gl.glCullFace(GL.GL_BACK);
         gl.glFrontFace(GL.GL_CCW);
 
-        gl.glPolygonMode(GL.GL_FRONT_AND_BACK, wireframe ? GL2GL3.GL_LINE : GL2GL3.GL_FILL);
-
+        gl.glPolygonMode(GL.GL_FRONT_AND_BACK, settings.wireframe() ? GL2GL3.GL_LINE : GL2GL3.GL_FILL);
+        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_TEXTURE_ENV_MODE, GL2.GL_MODULATE);
         Lighting.configure(gl);
 
-        gl.setSwapInterval(1);
+        gl.setSwapInterval(SWAP_INTERVAL_WITHOUT_VSYNC);
+    }
 
+    private void loadResources(GL2 gl) {
         sphere.upload(gl);
         System.out.println("Malha esférica: " + sphere.data().vertexCount() + " vértices, "
-                + sphere.data().triangleCount() + " triângulos" + (wireframe ? " (wireframe)" : ""));
+                + sphere.data().triangleCount() + " triângulos" + (settings.wireframe() ? " (wireframe)" : ""));
 
-        gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_TEXTURE_ENV_MODE, GL2.GL_MODULATE);
         textures.load(gl, scene.sun());
         textures.load(gl, StarrySky.TEXTURE);
         System.out.println("Texturas carregadas: " + textures.loadedCount());
         hud.init();
-
-        hasPreviousFrame = false;
     }
 
     @Override
@@ -118,7 +130,7 @@ public final class Renderer implements GLEventListener {
     }
 
     private void drawScene(GL2 gl, double days) {
-        if (!wireframe) {
+        if (!settings.wireframe()) {
             starrySky.draw(gl, scene.camera().eye(), textures.textureNamed(StarrySky.TEXTURE));
         }
         drawBody(gl, scene.sun(), days);
@@ -143,7 +155,7 @@ public final class Renderer implements GLEventListener {
     }
 
     public boolean isWireframe() {
-        return wireframe;
+        return settings.wireframe();
     }
 
     double computeDeltaSeconds(long nowNanos) {
