@@ -235,6 +235,7 @@ Execute a classe `br.unifacs.a3.sistemasolar.Main` adicionando nas **VM options*
 
 ## 📚 Documentação
 
+- [**Relatório técnico**](docs/relatorio-tecnico.md) ([PDF](docs/relatorio-tecnico.pdf)) — introdução, fundamentação, arquitetura, modelos matemáticos com a classe/método de cada fórmula, implementação, resultados e conclusão.
 - [**Escopo técnico**](docs/escopo-sistema-solar.md) — decisões técnicas, diagrama de classes, detalhamento matemático, dados dos corpos celestes, backlog de tickets (`SS-XX`) e planejamento de sprints.
 - Commits seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/), referenciando o ticket (ex.: `feat(render): ... [SS-04]`).
 
