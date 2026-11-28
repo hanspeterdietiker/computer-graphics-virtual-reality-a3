@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class LightingTest {
 
     private final Scene scene = Scene.solarSystem();
-    private final Renderer renderer = new Renderer(scene, false, deltaSeconds -> { });
+    private final Renderer renderer = new Renderer(scene, RenderSettings.DEFAULT, deltaSeconds -> { });
 
     @Test
     void sunLightIsPointLightAtOrigin() {

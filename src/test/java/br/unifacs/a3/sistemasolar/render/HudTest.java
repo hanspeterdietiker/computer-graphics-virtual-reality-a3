@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.unifacs.a3.sistemasolar.modelo.CelestialBody;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class HudTest {
@@ -64,6 +66,22 @@ class HudTest {
     }
 
     @Test
+    void glyphsSplitLineIntoSingleCharacters() {
+        assertEquals(List.of("F", "P", "S", ":", " ", "6", "0"), Hud.glyphs("FPS: 60"));
+    }
+
+    @Test
+    void textCacheKeysStayBoundedAsSimulationTimeAdvances() {
+        Set<String> cacheKeys = new HashSet<>();
+        for (int frame = 0; frame < 100_000; frame++) {
+            HudStatus status = new HudStatus(55 + frame % 10, frame * 0.17, 10, frame % 2 == 0, "Terra");
+            status.lines().forEach(line -> cacheKeys.addAll(Hud.glyphs(line)));
+        }
+        HudHelp.lines(true).forEach(line -> cacheKeys.addAll(Hud.glyphs(line)));
+        assertTrue(cacheKeys.size() < 100, "chaves distintas no cache de texto: " + cacheKeys.size());
+    }
+
+    @Test
     void linesStackDownwardFromFirstBaseline() {
         assertEquals(500, Hud.lineBaseline(500, 0));
         assertEquals(500 - 2 * Hud.LINE_HEIGHT, Hud.lineBaseline(500, 2));
@@ -84,7 +102,7 @@ class HudTest {
                 return Optional.of(earth);
             }
         };
-        Renderer renderer = new Renderer(scene, false, focusedOnEarth);
+        Renderer renderer = new Renderer(scene, RenderSettings.DEFAULT, focusedOnEarth);
         scene.clock().advance(2.0);
         scene.clock().pause();
 
