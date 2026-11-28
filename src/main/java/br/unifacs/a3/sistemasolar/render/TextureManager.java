@@ -30,8 +30,16 @@ public final class TextureManager {
         }
     }
 
+    public void load(GL2 gl, String name) {
+        loadTexture(gl, name);
+    }
+
+    public Optional<Texture> textureNamed(String name) {
+        return Optional.ofNullable(textures.get(name));
+    }
+
     public Optional<Texture> textureFor(CelestialBody body) {
-        return Optional.ofNullable(textures.get(body.getTexture()));
+        return textureNamed(body.getTexture());
     }
 
     public static void bindNorthUp(GL2 gl, Texture texture) {
@@ -45,7 +53,7 @@ public final class TextureManager {
     }
 
     public Optional<Texture> textureFor(PlanetaryRings rings) {
-        return Optional.ofNullable(textures.get(rings.texture()));
+        return textureNamed(rings.texture());
     }
 
     public int loadedCount() {
