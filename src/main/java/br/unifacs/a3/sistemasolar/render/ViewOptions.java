@@ -4,6 +4,7 @@ public final class ViewOptions {
 
     private boolean lightingEnabled = true;
     private boolean orbitsVisible = true;
+    private boolean helpVisible = true;
 
     public boolean isLightingEnabled() {
         return lightingEnabled;
@@ -19,5 +20,13 @@ public final class ViewOptions {
 
     public void toggleOrbits() {
         orbitsVisible = !orbitsVisible;
+    }
+
+    public boolean isHelpVisible() {
+        return helpVisible;
+    }
+
+    public void toggleHelp() {
+        helpVisible = !helpVisible;
     }
 }
