@@ -1,6 +1,5 @@
 package br.unifacs.a3.sistemasolar.app;
 
-import br.unifacs.a3.sistemasolar.camera.InputController;
 import br.unifacs.a3.sistemasolar.render.Renderer;
 import br.unifacs.a3.sistemasolar.render.Scene;
 import com.jogamp.opengl.GLCapabilities;
@@ -41,7 +40,7 @@ public final class Window {
         canvas = new GLCanvas(capabilities);
         canvas.setPreferredSize(new Dimension(WIDTH, HEIGHT));
         Scene scene = Scene.solarSystem();
-        InputController input = new InputController(scene.camera(), scene.clock(), this::close);
+        InputController input = new InputController(scene, this::close);
         canvas.addGLEventListener(new Renderer(scene, wireframe, input::applyPending));
         registerInput(input);
 

@@ -16,9 +16,9 @@ public final class Camera {
     public static final float MAX_DISTANCE = 400f;
     public static final double ZOOM_STEP_FACTOR = 1.1;
 
-    static final float INITIAL_YAW_DEGREES = 0f;
-    static final float INITIAL_PITCH_DEGREES = 25f;
-    static final float INITIAL_DISTANCE = 140f;
+    public static final float INITIAL_YAW_DEGREES = 0f;
+    public static final float INITIAL_PITCH_DEGREES = 25f;
+    public static final float INITIAL_DISTANCE = 140f;
 
     private Vec3 target;
     private float yawDegrees;
