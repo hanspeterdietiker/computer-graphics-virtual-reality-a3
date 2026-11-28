@@ -11,6 +11,7 @@ import br.unifacs.a3.sistemasolar.modelo.SimulationClock;
 import br.unifacs.a3.sistemasolar.render.Scene;
 import java.awt.event.KeyEvent;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,8 @@ class InputControllerTest {
     private final Camera camera = scene.camera();
     private final SimulationClock clock = scene.clock();
     private final AtomicInteger exitRequests = new AtomicInteger();
-    private final InputController input = new InputController(scene, exitRequests::incrementAndGet);
+    private final CameraFocus focus = new CameraFocus(camera, scene.sun());
+    private final InputController input = new InputController(scene, focus, exitRequests::incrementAndGet);
 
     @Test
     void inputIsOnlyAppliedWhenFrameAppliesIt() {
@@ -148,6 +150,50 @@ class InputControllerTest {
         assertTrue(scene.viewOptions().areOrbitsVisible());
         input.applyPending();
         assertFalse(scene.viewOptions().areOrbitsVisible());
+    }
+
+    @Test
+    void digitKeysRequestFocusOnFrame() {
+        input.keyPressed(KeyEvent.VK_3, '3');
+        assertTrue(focus.focusedBody().isEmpty());
+        input.applyPending();
+        assertEquals("Terra", focus.focusedBody().orElseThrow().getName());
+
+        input.keyPressed(KeyEvent.VK_NUMPAD0, '0');
+        input.applyPending();
+        assertEquals("Sol", focus.focusedBody().orElseThrow().getName());
+    }
+
+    @Test
+    void panReleasesFocusButRotationAndZoomKeepIt() {
+        input.keyPressed(KeyEvent.VK_5, '5');
+        input.rotateDrag(20, 5);
+        input.wheel(-2);
+        input.applyPending();
+        assertTrue(focus.focusedBody().isPresent());
+
+        input.panDrag(10, 0);
+        input.applyPending();
+        assertTrue(focus.focusedBody().isEmpty());
+    }
+
+    @Test
+    void resetReleasesFocus() {
+        input.keyPressed(KeyEvent.VK_1, '1');
+        input.applyPending();
+        input.keyPressed(KeyEvent.VK_R, 'r');
+        input.applyPending();
+        assertTrue(focus.focusedBody().isEmpty());
+    }
+
+    @Test
+    void focusKeysCoverZeroToEightOnBothKeyboards() {
+        assertEquals(OptionalInt.of(0), InputController.focusIndexFor(KeyEvent.VK_0));
+        assertEquals(OptionalInt.of(8), InputController.focusIndexFor(KeyEvent.VK_8));
+        assertEquals(OptionalInt.of(4), InputController.focusIndexFor(KeyEvent.VK_NUMPAD4));
+        assertEquals(OptionalInt.empty(), InputController.focusIndexFor(KeyEvent.VK_9));
+        assertEquals(OptionalInt.empty(), InputController.focusIndexFor(KeyEvent.VK_NUMPAD9));
+        assertEquals(OptionalInt.empty(), InputController.focusIndexFor(KeyEvent.VK_A));
     }
 
     @Test
