@@ -10,6 +10,7 @@ import com.jogamp.opengl.GLAutoDrawable;
 import com.jogamp.opengl.GLEventListener;
 import com.jogamp.opengl.fixedfunc.GLMatrixFunc;
 import java.util.Objects;
+import java.util.function.DoubleConsumer;
 
 public final class Renderer implements GLEventListener {
 
@@ -17,11 +18,9 @@ public final class Renderer implements GLEventListener {
 
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
-    private static final Runnable NO_FRAME_INPUT = () -> { };
-
     private final Scene scene;
     private final boolean wireframe;
-    private final Runnable applyFrameInput;
+    private final DoubleConsumer updateFrame;
     private final SphereMesh sphere = new SphereMesh();
     private final OrbitRing orbitRing = new OrbitRing();
 
@@ -35,13 +34,17 @@ public final class Renderer implements GLEventListener {
     }
 
     public Renderer(boolean wireframe) {
-        this(Scene.solarSystem(), wireframe, NO_FRAME_INPUT);
+        this(Scene.solarSystem(), wireframe);
     }
 
-    public Renderer(Scene scene, boolean wireframe, Runnable applyFrameInput) {
+    private Renderer(Scene scene, boolean wireframe) {
+        this(scene, wireframe, scene.clock()::advance);
+    }
+
+    public Renderer(Scene scene, boolean wireframe, DoubleConsumer updateFrame) {
         this.scene = Objects.requireNonNull(scene, "scene");
         this.wireframe = wireframe;
-        this.applyFrameInput = Objects.requireNonNull(applyFrameInput, "applyFrameInput");
+        this.updateFrame = Objects.requireNonNull(updateFrame, "updateFrame");
     }
 
     @Override
@@ -86,8 +89,7 @@ public final class Renderer implements GLEventListener {
         GL2 gl = drawable.getGL().getGL2();
 
         lastDeltaSeconds = computeDeltaSeconds(System.nanoTime());
-        applyFrameInput.run();
-        scene.clock().advance(lastDeltaSeconds);
+        updateFrame.accept(lastDeltaSeconds);
 
         gl.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT);
         loadCameraMatrices(gl);

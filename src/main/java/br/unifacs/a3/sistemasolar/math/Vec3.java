@@ -34,6 +34,10 @@ public record Vec3(float x, float y, float z) {
         return (float) Math.sqrt((double) x * x + (double) y * y + (double) z * z);
     }
 
+    public Vec3 lerp(Vec3 other, float t) {
+        return add(other.subtract(this).scale(t));
+    }
+
     public Vec3 normalize() {
         float length = length();
         if (length == 0f) {
