@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.DoubleConsumer;
 
 public final class Renderer implements GLEventListener {
 
@@ -25,12 +24,14 @@ public final class Renderer implements GLEventListener {
 
     private final Scene scene;
     private final boolean wireframe;
-    private final DoubleConsumer updateFrame;
+    private final FrameController frameController;
     private final SphereMesh sphere = new SphereMesh();
     private final StarrySky starrySky = new StarrySky(sphere);
     private final OrbitRing orbitRing = new OrbitRing();
     private final TextureManager textures = new TextureManager();
     private final Map<PlanetaryRings, RingMesh> ringMeshes = new HashMap<>();
+    private final Hud hud = new Hud();
+    private final FpsCounter fpsCounter = new FpsCounter();
 
     private boolean hasPreviousFrame;
     private long previousFrameNanos;
@@ -49,10 +50,10 @@ public final class Renderer implements GLEventListener {
         this(scene, wireframe, scene.clock()::advance);
     }
 
-    public Renderer(Scene scene, boolean wireframe, DoubleConsumer updateFrame) {
+    public Renderer(Scene scene, boolean wireframe, FrameController frameController) {
         this.scene = Objects.requireNonNull(scene, "scene");
         this.wireframe = wireframe;
-        this.updateFrame = Objects.requireNonNull(updateFrame, "updateFrame");
+        this.frameController = Objects.requireNonNull(frameController, "frameController");
     }
 
     @Override
@@ -86,6 +87,7 @@ public final class Renderer implements GLEventListener {
         textures.load(gl, scene.sun());
         textures.load(gl, StarrySky.TEXTURE);
         System.out.println("Texturas carregadas: " + textures.loadedCount());
+        hud.init();
 
         hasPreviousFrame = false;
     }
@@ -102,13 +104,16 @@ public final class Renderer implements GLEventListener {
         GL2 gl = drawable.getGL().getGL2();
 
         lastDeltaSeconds = computeDeltaSeconds(System.nanoTime());
-        updateFrame.accept(lastDeltaSeconds);
+        frameController.update(lastDeltaSeconds);
+        fpsCounter.frame(lastDeltaSeconds);
 
         gl.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT);
         loadCameraMatrices(gl);
         Lighting.placeSunLight(gl);
 
         drawScene(gl, scene.clock().getDays());
+        TextureManager.resetTextureMatrix(gl);
+        drawHud(drawable);
         reportGlErrors(gl);
     }
 
@@ -125,6 +130,7 @@ public final class Renderer implements GLEventListener {
         GL2 gl = drawable.getGL().getGL2();
         sphere.dispose(gl);
         textures.dispose(gl);
+        hud.dispose();
         System.out.println("Contexto OpenGL encerrado; recursos liberados.");
     }
 
@@ -173,6 +179,17 @@ public final class Renderer implements GLEventListener {
         }
 
         gl.glPopMatrix();
+    }
+
+    private void drawHud(GLAutoDrawable drawable) {
+        hud.draw(drawable.getSurfaceWidth(), drawable.getSurfaceHeight(),
+                hudStatus().lines(), HudHelp.lines(scene.viewOptions().isHelpVisible()));
+    }
+
+    HudStatus hudStatus() {
+        String focus = frameController.focusedBody().map(CelestialBody::getName).orElse(HudStatus.FREE_CAMERA);
+        return new HudStatus(fpsCounter.framesPerSecond(), scene.clock().getDays(),
+                scene.clock().getDaysPerSecond(), scene.clock().isPaused(), focus);
     }
 
     private void drawTranslucentOverlays(GL2 gl, CelestialBody parent, double days) {
