@@ -27,6 +27,7 @@ public final class Renderer implements GLEventListener {
     private final boolean wireframe;
     private final DoubleConsumer updateFrame;
     private final SphereMesh sphere = new SphereMesh();
+    private final StarrySky starrySky = new StarrySky(sphere);
     private final OrbitRing orbitRing = new OrbitRing();
     private final TextureManager textures = new TextureManager();
     private final Map<PlanetaryRings, RingMesh> ringMeshes = new HashMap<>();
@@ -83,6 +84,7 @@ public final class Renderer implements GLEventListener {
 
         gl.glTexEnvi(GL2.GL_TEXTURE_ENV, GL2.GL_TEXTURE_ENV_MODE, GL2.GL_MODULATE);
         textures.load(gl, scene.sun());
+        textures.load(gl, StarrySky.TEXTURE);
         System.out.println("Texturas carregadas: " + textures.loadedCount());
 
         hasPreviousFrame = false;
@@ -111,6 +113,9 @@ public final class Renderer implements GLEventListener {
     }
 
     private void drawScene(GL2 gl, double days) {
+        if (!wireframe) {
+            starrySky.draw(gl, scene.camera().eye(), textures.textureNamed(StarrySky.TEXTURE));
+        }
         drawBody(gl, scene.sun(), days);
         drawTranslucentOverlays(gl, scene.sun(), days);
     }
