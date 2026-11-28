@@ -1,5 +1,6 @@
 package br.unifacs.a3.sistemasolar.render;
 
+import br.unifacs.a3.sistemasolar.camera.Camera;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GL2GL3;
@@ -9,17 +10,14 @@ import com.jogamp.opengl.fixedfunc.GLMatrixFunc;
 
 public final class Renderer implements GLEventListener {
 
-    static final double FOV_Y_DEGREES = 45.0;
-    static final double NEAR = 0.1;
-    static final double FAR = 1000.0;
     static final double MAX_DELTA_SECONDS = 0.25;
     static final double PREVIEW_SPIN_DEGREES_PER_SECOND = 20.0;
 
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
-    private static final float PREVIEW_DISTANCE = 4f;
-    private static final float PREVIEW_TILT_DEGREES = 20f;
+    private static final float PREVIEW_RADIUS = 5f;
 
     private final boolean wireframe;
+    private final Camera camera = new Camera();
     private final SphereMesh sphere = new SphereMesh();
 
     private boolean hasPreviousFrame;
@@ -69,7 +67,6 @@ public final class Renderer implements GLEventListener {
         GL2 gl = drawable.getGL().getGL2();
         gl.glViewport(0, 0, width, Math.max(height, 1));
         aspectRatio = computeAspectRatio(width, height);
-        loadPerspectiveProjection(gl);
     }
 
     @Override
@@ -80,8 +77,7 @@ public final class Renderer implements GLEventListener {
         previewAngleDegrees = advancePreviewAngle(previewAngleDegrees, lastDeltaSeconds);
 
         gl.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT);
-        gl.glMatrixMode(GLMatrixFunc.GL_MODELVIEW);
-        gl.glLoadIdentity();
+        loadCameraMatrices(gl);
 
         drawPreviewSphere(gl);
     }
@@ -123,23 +119,19 @@ public final class Renderer implements GLEventListener {
         return (angleDegrees + deltaSeconds * PREVIEW_SPIN_DEGREES_PER_SECOND) % 360.0;
     }
 
+    private void loadCameraMatrices(GL2 gl) {
+        gl.glMatrixMode(GLMatrixFunc.GL_PROJECTION);
+        gl.glLoadMatrixf(camera.projection(aspectRatio).toArray(), 0);
+        gl.glMatrixMode(GLMatrixFunc.GL_MODELVIEW);
+        gl.glLoadMatrixf(camera.view().toArray(), 0);
+    }
+
     private void drawPreviewSphere(GL2 gl) {
         gl.glPushMatrix();
-        gl.glTranslatef(0f, 0f, -PREVIEW_DISTANCE);
-        gl.glRotatef(PREVIEW_TILT_DEGREES, 1f, 0f, 0f);
         gl.glRotated(previewAngleDegrees, 0.0, 1.0, 0.0);
+        gl.glScalef(PREVIEW_RADIUS, PREVIEW_RADIUS, PREVIEW_RADIUS);
         gl.glColor3f(0.35f, 0.65f, 1f);
         sphere.draw(gl);
         gl.glPopMatrix();
-    }
-
-    private void loadPerspectiveProjection(GL2 gl) {
-        double halfHeight = NEAR * Math.tan(Math.toRadians(FOV_Y_DEGREES) / 2.0);
-        double halfWidth = halfHeight * aspectRatio;
-
-        gl.glMatrixMode(GLMatrixFunc.GL_PROJECTION);
-        gl.glLoadIdentity();
-        gl.glFrustum(-halfWidth, halfWidth, -halfHeight, halfHeight, NEAR, FAR);
-        gl.glMatrixMode(GLMatrixFunc.GL_MODELVIEW);
     }
 }
