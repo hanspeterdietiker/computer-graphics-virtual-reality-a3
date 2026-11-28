@@ -1,6 +1,7 @@
 package br.unifacs.a3.sistemasolar.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import br.unifacs.a3.sistemasolar.math.Vec3;
 import br.unifacs.a3.sistemasolar.modelo.CelestialBody;
@@ -19,15 +20,23 @@ class FrameUpdaterTest {
 
     @Test
     void frameAdvancesClockByDeltaTime() {
-        updater.accept(0.5);
+        updater.update(0.5);
         assertEquals(5.0, scene.clock().getDays(), 1e-9);
+    }
+
+    @Test
+    void exposesFocusedBodyForHud() {
+        assertTrue(updater.focusedBody().isEmpty());
+        input.keyPressed(KeyEvent.VK_4, '4');
+        updater.update(1.0 / 60.0);
+        assertEquals("Marte", updater.focusedBody().orElseThrow().getName());
     }
 
     @Test
     void focusUsesTimeOfCurrentFrameSoTargetDoesNotLag() {
         input.keyPressed(KeyEvent.VK_3, '3');
         for (int frame = 0; frame < 60; frame++) {
-            updater.accept(1.0 / 60.0);
+            updater.update(1.0 / 60.0);
         }
         CelestialBody earth = scene.sun().getSatellites().get(2);
         Vec3 earthNow = CelestialTransforms.worldPosition(List.of(scene.sun(), earth), scene.clock().getDays());

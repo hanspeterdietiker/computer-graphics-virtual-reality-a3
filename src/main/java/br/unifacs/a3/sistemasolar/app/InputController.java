@@ -24,13 +24,14 @@ public final class InputController extends MouseAdapter implements KeyListener {
     static final int MAX_FOCUS_INDEX = 8;
     static final int NO_FOCUS_REQUEST = -1;
 
-    enum Command { TOGGLE_PAUSE, SPEED_UP, SLOW_DOWN, RESET, TOGGLE_LIGHTING, TOGGLE_ORBITS }
+    enum Command { TOGGLE_PAUSE, SPEED_UP, SLOW_DOWN, RESET, TOGGLE_LIGHTING, TOGGLE_ORBITS, TOGGLE_HELP }
 
     private static final Map<Integer, Command> KEY_COMMANDS = Map.ofEntries(
             Map.entry(KeyEvent.VK_SPACE, Command.TOGGLE_PAUSE),
             Map.entry(KeyEvent.VK_R, Command.RESET),
             Map.entry(KeyEvent.VK_L, Command.TOGGLE_LIGHTING),
             Map.entry(KeyEvent.VK_O, Command.TOGGLE_ORBITS),
+            Map.entry(KeyEvent.VK_H, Command.TOGGLE_HELP),
             Map.entry(KeyEvent.VK_ADD, Command.SPEED_UP),
             Map.entry(KeyEvent.VK_PLUS, Command.SPEED_UP),
             Map.entry(KeyEvent.VK_EQUALS, Command.SPEED_UP),
@@ -177,6 +178,7 @@ public final class InputController extends MouseAdapter implements KeyListener {
             case SLOW_DOWN -> clock.slowDown();
             case TOGGLE_LIGHTING -> viewOptions.toggleLighting();
             case TOGGLE_ORBITS -> viewOptions.toggleOrbits();
+            case TOGGLE_HELP -> viewOptions.toggleHelp();
             case RESET -> {
                 focus.release();
                 clock.reset();
