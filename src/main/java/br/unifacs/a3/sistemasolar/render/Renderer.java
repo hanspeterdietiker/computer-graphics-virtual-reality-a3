@@ -62,6 +62,8 @@ public final class Renderer implements GLEventListener {
 
         gl.glPolygonMode(GL.GL_FRONT_AND_BACK, wireframe ? GL2GL3.GL_LINE : GL2GL3.GL_FILL);
 
+        Lighting.configure(gl);
+
         gl.setSwapInterval(1);
 
         sphere.upload(gl);
@@ -88,6 +90,7 @@ public final class Renderer implements GLEventListener {
 
         gl.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT);
         loadCameraMatrices(gl);
+        Lighting.placeSunLight(gl);
 
         drawBody(gl, scene.sun(), scene.clock().getDays());
         reportGlErrors(gl);
@@ -149,10 +152,15 @@ public final class Renderer implements GLEventListener {
     private void drawSphere(GL2 gl, CelestialBody body, double days) {
         gl.glPushMatrix();
         gl.glMultMatrixf(CelestialTransforms.local(body, days).toArray(), 0);
+        Lighting.setEnabled(gl, isLitByTheSun(body));
         Rgb color = body.getFallbackColor();
         gl.glColor3f(color.red(), color.green(), color.blue());
         sphere.draw(gl);
         gl.glPopMatrix();
+    }
+
+    boolean isLitByTheSun(CelestialBody body) {
+        return scene.viewOptions().isLightingEnabled() && body != scene.sun();
     }
 
     private static void reportGlErrors(GL2 gl) {
