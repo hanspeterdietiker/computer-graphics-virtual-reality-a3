@@ -1,6 +1,10 @@
 package br.unifacs.a3.sistemasolar.render;
 
 import br.unifacs.a3.sistemasolar.camera.Camera;
+import br.unifacs.a3.sistemasolar.modelo.CelestialBody;
+import br.unifacs.a3.sistemasolar.modelo.Rgb;
+import br.unifacs.a3.sistemasolar.modelo.SimulationClock;
+import br.unifacs.a3.sistemasolar.modelo.SolarSystemCatalog;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GL2GL3;
@@ -11,20 +15,19 @@ import com.jogamp.opengl.fixedfunc.GLMatrixFunc;
 public final class Renderer implements GLEventListener {
 
     static final double MAX_DELTA_SECONDS = 0.25;
-    static final double PREVIEW_SPIN_DEGREES_PER_SECOND = 20.0;
 
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
-    private static final float PREVIEW_RADIUS = 5f;
 
     private final boolean wireframe;
     private final Camera camera = new Camera();
+    private final SimulationClock clock = new SimulationClock();
+    private final CelestialBody sun = SolarSystemCatalog.createSun();
     private final SphereMesh sphere = new SphereMesh();
 
     private boolean hasPreviousFrame;
     private long previousFrameNanos;
     private double lastDeltaSeconds;
     private double aspectRatio = 1.0;
-    private double previewAngleDegrees;
 
     public Renderer() {
         this(false);
@@ -74,12 +77,13 @@ public final class Renderer implements GLEventListener {
         GL2 gl = drawable.getGL().getGL2();
 
         lastDeltaSeconds = computeDeltaSeconds(System.nanoTime());
-        previewAngleDegrees = advancePreviewAngle(previewAngleDegrees, lastDeltaSeconds);
+        clock.advance(lastDeltaSeconds);
 
         gl.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT);
         loadCameraMatrices(gl);
 
-        drawPreviewSphere(gl);
+        drawBody(gl, sun, clock.getDays());
+        reportGlErrors(gl);
     }
 
     @Override
@@ -115,10 +119,6 @@ public final class Renderer implements GLEventListener {
         return (double) Math.max(width, 1) / Math.max(height, 1);
     }
 
-    static double advancePreviewAngle(double angleDegrees, double deltaSeconds) {
-        return (angleDegrees + deltaSeconds * PREVIEW_SPIN_DEGREES_PER_SECOND) % 360.0;
-    }
-
     private void loadCameraMatrices(GL2 gl) {
         gl.glMatrixMode(GLMatrixFunc.GL_PROJECTION);
         gl.glLoadMatrixf(camera.projection(aspectRatio).toArray(), 0);
@@ -126,12 +126,30 @@ public final class Renderer implements GLEventListener {
         gl.glLoadMatrixf(camera.view().toArray(), 0);
     }
 
-    private void drawPreviewSphere(GL2 gl) {
+    private void drawBody(GL2 gl, CelestialBody body, double days) {
         gl.glPushMatrix();
-        gl.glRotated(previewAngleDegrees, 0.0, 1.0, 0.0);
-        gl.glScalef(PREVIEW_RADIUS, PREVIEW_RADIUS, PREVIEW_RADIUS);
-        gl.glColor3f(0.35f, 0.65f, 1f);
+        gl.glMultMatrixf(CelestialTransforms.orbit(body, days).toArray(), 0);
+
+        drawSphere(gl, body, days);
+        for (CelestialBody satellite : body.getSatellites()) {
+            drawBody(gl, satellite, days);
+        }
+
+        gl.glPopMatrix();
+    }
+
+    private void drawSphere(GL2 gl, CelestialBody body, double days) {
+        gl.glPushMatrix();
+        gl.glMultMatrixf(CelestialTransforms.local(body, days).toArray(), 0);
+        Rgb color = body.getFallbackColor();
+        gl.glColor3f(color.red(), color.green(), color.blue());
         sphere.draw(gl);
         gl.glPopMatrix();
+    }
+
+    private static void reportGlErrors(GL2 gl) {
+        for (int error = gl.glGetError(); error != GL.GL_NO_ERROR; error = gl.glGetError()) {
+            System.err.println("Erro OpenGL: 0x" + Integer.toHexString(error));
+        }
     }
 }
