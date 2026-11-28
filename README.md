@@ -32,6 +32,7 @@
 - [Controles](#-controles)
 - [Documentação](#-documentação)
 - [Avaliação](#-avaliação)
+- [Créditos](#-créditos)
 - [Licença](#-licença)
 
 ---
@@ -216,6 +217,13 @@ Projeto referente à avaliação A3, contemplando:
 | Código-fonte em Java | 10 | ✅ |
 | Relatório Técnico | 10 | ✅ |
 | Apresentação | 10 | ⏳ |
+
+---
+
+## 🙏 Créditos
+
+- **Texturas dos corpos celestes:** [Solar System Scope](https://www.solarsystemscope.com/textures/), distribuídas sob a licença [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Os mapas 2K originais (`2k_sun`, `2k_mercury`, `2k_venus_atmosphere`, `2k_earth_daymap`, `2k_moon`, `2k_mars`, `2k_jupiter`, `2k_saturn`, `2k_uranus`, `2k_neptune`) foram apenas renomeados para `src/main/resources/texturas/`.
+- **Dados dos corpos celestes:** [NASA Planetary Fact Sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/).
 
 ---
 
