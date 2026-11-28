@@ -14,6 +14,7 @@ public final class Camera {
     public static final float MAX_PITCH_DEGREES = 89f;
     public static final float MIN_DISTANCE = 3f;
     public static final float MAX_DISTANCE = 400f;
+    public static final double ZOOM_STEP_FACTOR = 1.1;
 
     static final float INITIAL_YAW_DEGREES = 0f;
     static final float INITIAL_PITCH_DEGREES = 25f;
@@ -51,6 +52,32 @@ public final class Camera {
                 (float) Math.sin(pitch),
                 (float) (Math.cos(pitch) * Math.cos(yaw)));
         return target.add(offset.scale(distance));
+    }
+
+    public Vec3 screenRight() {
+        return viewDirection().cross(Vec3.UNIT_Y).normalize();
+    }
+
+    public Vec3 screenUp() {
+        return screenRight().cross(viewDirection());
+    }
+
+    public void orbit(float deltaYawDegrees, float deltaPitchDegrees) {
+        setYawDegrees(yawDegrees + deltaYawDegrees);
+        setPitchDegrees(pitchDegrees + deltaPitchDegrees);
+    }
+
+    public void zoom(double steps) {
+        double zoomed = distance * Math.pow(ZOOM_STEP_FACTOR, steps);
+        setDistance((float) Math.min(zoomed, MAX_DISTANCE));
+    }
+
+    public void pan(float right, float up) {
+        setTarget(target.add(screenRight().scale(right)).add(screenUp().scale(up)));
+    }
+
+    private Vec3 viewDirection() {
+        return target.subtract(eye()).normalize();
     }
 
     public Vec3 getTarget() {

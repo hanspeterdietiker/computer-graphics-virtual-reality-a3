@@ -3,14 +3,13 @@ package br.unifacs.a3.sistemasolar.render;
 import br.unifacs.a3.sistemasolar.camera.Camera;
 import br.unifacs.a3.sistemasolar.modelo.CelestialBody;
 import br.unifacs.a3.sistemasolar.modelo.Rgb;
-import br.unifacs.a3.sistemasolar.modelo.SimulationClock;
-import br.unifacs.a3.sistemasolar.modelo.SolarSystemCatalog;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GL2GL3;
 import com.jogamp.opengl.GLAutoDrawable;
 import com.jogamp.opengl.GLEventListener;
 import com.jogamp.opengl.fixedfunc.GLMatrixFunc;
+import java.util.Objects;
 
 public final class Renderer implements GLEventListener {
 
@@ -18,10 +17,11 @@ public final class Renderer implements GLEventListener {
 
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
 
+    private static final Runnable NO_FRAME_INPUT = () -> { };
+
+    private final Scene scene;
     private final boolean wireframe;
-    private final Camera camera = new Camera();
-    private final SimulationClock clock = new SimulationClock();
-    private final CelestialBody sun = SolarSystemCatalog.createSun();
+    private final Runnable applyFrameInput;
     private final SphereMesh sphere = new SphereMesh();
 
     private boolean hasPreviousFrame;
@@ -34,7 +34,13 @@ public final class Renderer implements GLEventListener {
     }
 
     public Renderer(boolean wireframe) {
+        this(Scene.solarSystem(), wireframe, NO_FRAME_INPUT);
+    }
+
+    public Renderer(Scene scene, boolean wireframe, Runnable applyFrameInput) {
+        this.scene = Objects.requireNonNull(scene, "scene");
         this.wireframe = wireframe;
+        this.applyFrameInput = Objects.requireNonNull(applyFrameInput, "applyFrameInput");
     }
 
     @Override
@@ -77,12 +83,13 @@ public final class Renderer implements GLEventListener {
         GL2 gl = drawable.getGL().getGL2();
 
         lastDeltaSeconds = computeDeltaSeconds(System.nanoTime());
-        clock.advance(lastDeltaSeconds);
+        applyFrameInput.run();
+        scene.clock().advance(lastDeltaSeconds);
 
         gl.glClear(GL.GL_COLOR_BUFFER_BIT | GL.GL_DEPTH_BUFFER_BIT);
         loadCameraMatrices(gl);
 
-        drawBody(gl, sun, clock.getDays());
+        drawBody(gl, scene.sun(), scene.clock().getDays());
         reportGlErrors(gl);
     }
 
@@ -120,6 +127,7 @@ public final class Renderer implements GLEventListener {
     }
 
     private void loadCameraMatrices(GL2 gl) {
+        Camera camera = scene.camera();
         gl.glMatrixMode(GLMatrixFunc.GL_PROJECTION);
         gl.glLoadMatrixf(camera.projection(aspectRatio).toArray(), 0);
         gl.glMatrixMode(GLMatrixFunc.GL_MODELVIEW);
