@@ -108,6 +108,7 @@ public final class SolarSystemCatalog {
                 .axialTiltDegrees(26.73f)
                 .texture("saturno.jpg")
                 .fallbackColor(new Rgb(0.90f, 0.82f, 0.60f))
+                .rings(new PlanetaryRings(1.2f, 2.3f, "saturno_anel.png"))
                 .build();
     }
 
