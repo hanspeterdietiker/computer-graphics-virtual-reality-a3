@@ -1,6 +1,9 @@
-package br.unifacs.a3.sistemasolar.camera;
+package br.unifacs.a3.sistemasolar.app;
 
+import br.unifacs.a3.sistemasolar.camera.Camera;
 import br.unifacs.a3.sistemasolar.modelo.SimulationClock;
+import br.unifacs.a3.sistemasolar.render.Scene;
+import br.unifacs.a3.sistemasolar.render.ViewOptions;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseAdapter;
@@ -17,19 +20,22 @@ public final class InputController extends MouseAdapter implements KeyListener {
     static final float ROTATE_DEGREES_PER_PIXEL = 0.3f;
     static final float PAN_PER_PIXEL_PER_DISTANCE = 0.0015f;
 
-    enum Command { TOGGLE_PAUSE, SPEED_UP, SLOW_DOWN, RESET }
+    enum Command { TOGGLE_PAUSE, SPEED_UP, SLOW_DOWN, RESET, TOGGLE_LIGHTING }
 
     private final Camera camera;
     private final SimulationClock clock;
+    private final ViewOptions viewOptions;
     private final Runnable onExit;
 
     private PendingInput pending = new PendingInput();
     private int lastMouseX;
     private int lastMouseY;
 
-    public InputController(Camera camera, SimulationClock clock, Runnable onExit) {
-        this.camera = Objects.requireNonNull(camera, "camera");
-        this.clock = Objects.requireNonNull(clock, "clock");
+    public InputController(Scene scene, Runnable onExit) {
+        Objects.requireNonNull(scene, "scene");
+        this.camera = scene.camera();
+        this.clock = scene.clock();
+        this.viewOptions = scene.viewOptions();
         this.onExit = Objects.requireNonNull(onExit, "onExit");
     }
 
@@ -71,6 +77,9 @@ public final class InputController extends MouseAdapter implements KeyListener {
     static Optional<Command> commandFor(int keyCode, char keyChar) {
         if (keyCode == KeyEvent.VK_SPACE) {
             return Optional.of(Command.TOGGLE_PAUSE);
+        }
+        if (keyCode == KeyEvent.VK_L) {
+            return Optional.of(Command.TOGGLE_LIGHTING);
         }
         if (keyCode == KeyEvent.VK_R) {
             return Optional.of(Command.RESET);
@@ -133,6 +142,7 @@ public final class InputController extends MouseAdapter implements KeyListener {
             case TOGGLE_PAUSE -> clock.togglePause();
             case SPEED_UP -> clock.speedUp();
             case SLOW_DOWN -> clock.slowDown();
+            case TOGGLE_LIGHTING -> viewOptions.toggleLighting();
             case RESET -> {
                 clock.reset();
                 camera.reset();

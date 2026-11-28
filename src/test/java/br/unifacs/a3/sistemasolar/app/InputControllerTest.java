@@ -1,12 +1,14 @@
-package br.unifacs.a3.sistemasolar.camera;
+package br.unifacs.a3.sistemasolar.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import br.unifacs.a3.sistemasolar.camera.InputController.Command;
+import br.unifacs.a3.sistemasolar.app.InputController.Command;
+import br.unifacs.a3.sistemasolar.camera.Camera;
 import br.unifacs.a3.sistemasolar.math.Vec3;
 import br.unifacs.a3.sistemasolar.modelo.SimulationClock;
+import br.unifacs.a3.sistemasolar.render.Scene;
 import java.awt.event.KeyEvent;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -16,10 +18,11 @@ class InputControllerTest {
 
     private static final float TOLERANCE = 1e-4f;
 
-    private final Camera camera = new Camera();
-    private final SimulationClock clock = new SimulationClock();
+    private final Scene scene = Scene.solarSystem();
+    private final Camera camera = scene.camera();
+    private final SimulationClock clock = scene.clock();
     private final AtomicInteger exitRequests = new AtomicInteger();
-    private final InputController input = new InputController(camera, clock, exitRequests::incrementAndGet);
+    private final InputController input = new InputController(scene, exitRequests::incrementAndGet);
 
     @Test
     void inputIsOnlyAppliedWhenFrameAppliesIt() {
@@ -126,6 +129,20 @@ class InputControllerTest {
     }
 
     @Test
+    void lightingKeyTogglesLightingOnFrame() {
+        assertTrue(scene.viewOptions().isLightingEnabled());
+        input.keyPressed(KeyEvent.VK_L, 'l');
+        assertTrue(scene.viewOptions().isLightingEnabled());
+
+        input.applyPending();
+        assertFalse(scene.viewOptions().isLightingEnabled());
+
+        input.keyPressed(KeyEvent.VK_L, 'l');
+        input.applyPending();
+        assertTrue(scene.viewOptions().isLightingEnabled());
+    }
+
+    @Test
     void escapeRequestsExitImmediately() {
         input.keyPressed(KeyEvent.VK_ESCAPE, (char) 27);
         assertEquals(1, exitRequests.get());
@@ -140,6 +157,7 @@ class InputControllerTest {
         assertEquals(Optional.of(Command.SLOW_DOWN), InputController.commandFor(KeyEvent.VK_SUBTRACT, '-'));
         assertEquals(Optional.of(Command.TOGGLE_PAUSE), InputController.commandFor(KeyEvent.VK_SPACE, ' '));
         assertEquals(Optional.of(Command.RESET), InputController.commandFor(KeyEvent.VK_R, 'r'));
+        assertEquals(Optional.of(Command.TOGGLE_LIGHTING), InputController.commandFor(KeyEvent.VK_L, 'l'));
         assertEquals(Optional.empty(), InputController.commandFor(KeyEvent.VK_Q, 'q'));
     }
 
