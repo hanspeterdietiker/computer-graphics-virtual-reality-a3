@@ -23,6 +23,7 @@ public final class Renderer implements GLEventListener {
     private final boolean wireframe;
     private final Runnable applyFrameInput;
     private final SphereMesh sphere = new SphereMesh();
+    private final OrbitRing orbitRing = new OrbitRing();
 
     private boolean hasPreviousFrame;
     private long previousFrameNanos;
@@ -92,8 +93,15 @@ public final class Renderer implements GLEventListener {
         loadCameraMatrices(gl);
         Lighting.placeSunLight(gl);
 
-        drawBody(gl, scene.sun(), scene.clock().getDays());
+        drawScene(gl, scene.clock().getDays());
         reportGlErrors(gl);
+    }
+
+    private void drawScene(GL2 gl, double days) {
+        drawBody(gl, scene.sun(), days);
+        if (scene.viewOptions().areOrbitsVisible()) {
+            drawOrbits(gl, scene.sun(), days);
+        }
     }
 
     @Override
@@ -147,6 +155,16 @@ public final class Renderer implements GLEventListener {
         }
 
         gl.glPopMatrix();
+    }
+
+    private void drawOrbits(GL2 gl, CelestialBody parent, double days) {
+        for (CelestialBody body : parent.getSatellites()) {
+            orbitRing.draw(gl, body.getOrbitalDistance());
+            gl.glPushMatrix();
+            gl.glMultMatrixf(CelestialTransforms.orbit(body, days).toArray(), 0);
+            drawOrbits(gl, body, days);
+            gl.glPopMatrix();
+        }
     }
 
     private void drawSphere(GL2 gl, CelestialBody body, double days) {
