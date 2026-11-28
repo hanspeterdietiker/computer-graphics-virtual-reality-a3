@@ -1,6 +1,8 @@
 package br.unifacs.a3.sistemasolar.app;
 
+import br.unifacs.a3.sistemasolar.camera.InputController;
 import br.unifacs.a3.sistemasolar.render.Renderer;
+import br.unifacs.a3.sistemasolar.render.Scene;
 import com.jogamp.opengl.GLCapabilities;
 import com.jogamp.opengl.GLProfile;
 import com.jogamp.opengl.awt.GLCanvas;
@@ -38,7 +40,10 @@ public final class Window {
 
         canvas = new GLCanvas(capabilities);
         canvas.setPreferredSize(new Dimension(WIDTH, HEIGHT));
-        canvas.addGLEventListener(new Renderer(wireframe));
+        Scene scene = Scene.solarSystem();
+        InputController input = new InputController(scene.camera(), scene.clock(), this::close);
+        canvas.addGLEventListener(new Renderer(scene, wireframe, input::applyPending));
+        registerInput(input);
 
         animator = new FPSAnimator(canvas, FPS, true);
 
@@ -61,6 +66,14 @@ public final class Window {
         frame.setVisible(true);
         animator.start();
         canvas.requestFocusInWindow();
+    }
+
+    private void registerInput(InputController input) {
+        canvas.addMouseListener(input);
+        canvas.addMouseMotionListener(input);
+        canvas.addMouseWheelListener(input);
+        canvas.addKeyListener(input);
+        canvas.setFocusable(true);
     }
 
     private void close() {

@@ -120,6 +120,58 @@ class CameraTest {
         assertEquals(Camera.INITIAL_DISTANCE, camera.getDistance());
     }
 
+    @Test
+    void orbitAddsToYawAndPitchWithinLimits() {
+        camera.orbit(30, 10);
+        assertEquals(30f, camera.getYawDegrees(), TOLERANCE);
+        assertEquals(35f, camera.getPitchDegrees(), TOLERANCE);
+        camera.orbit(0, 500);
+        assertEquals(Camera.MAX_PITCH_DEGREES, camera.getPitchDegrees());
+    }
+
+    @Test
+    void zoomMultipliesDistanceByFactorPerStep() {
+        camera.setDistance(100);
+        camera.zoom(1);
+        assertEquals(110f, camera.getDistance(), TOLERANCE);
+        camera.zoom(-2);
+        assertEquals(100f / 1.1f, camera.getDistance(), 1e-3f);
+        camera.zoom(1000);
+        assertEquals(Camera.MAX_DISTANCE, camera.getDistance());
+    }
+
+    @Test
+    void screenAxesAreOrthonormalAndPerpendicularToViewDirection() {
+        camera.orbit(37, -12);
+        Vec3 right = camera.screenRight();
+        Vec3 up = camera.screenUp();
+        Vec3 forward = camera.getTarget().subtract(camera.eye()).normalize();
+        assertEquals(1f, right.length(), TOLERANCE);
+        assertEquals(1f, up.length(), TOLERANCE);
+        assertEquals(0f, right.dot(up), TOLERANCE);
+        assertEquals(0f, right.dot(forward), TOLERANCE);
+        assertEquals(0f, up.dot(forward), TOLERANCE);
+    }
+
+    @Test
+    void screenAxesMatchViewMatrixRows() {
+        camera.orbit(80, 15);
+        float[] view = camera.view().toArray();
+        assertVec(new Vec3(view[0], view[4], view[8]), camera.screenRight());
+        assertVec(new Vec3(view[1], view[5], view[9]), camera.screenUp());
+    }
+
+    @Test
+    void panMovesTargetAndEyeInScreenPlane() {
+        Vec3 eyeBefore = camera.eye();
+        Vec3 right = camera.screenRight();
+        Vec3 up = camera.screenUp();
+        camera.pan(3, -2);
+        Vec3 expectedOffset = right.scale(3).add(up.scale(-2));
+        assertVec(expectedOffset, camera.getTarget());
+        assertVec(eyeBefore.add(expectedOffset), camera.eye());
+    }
+
     @ParameterizedTest(name = "aspect {0}")
     @ValueSource(doubles = {16.0 / 9.0, 4.0 / 3.0})
     void initialPoseShowsTheWholeSolarSystem(double aspectRatio) {
