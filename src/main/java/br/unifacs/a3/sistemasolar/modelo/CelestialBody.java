@@ -3,6 +3,7 @@ package br.unifacs.a3.sistemasolar.modelo;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class CelestialBody {
 
@@ -18,6 +19,7 @@ public final class CelestialBody {
     private final String texture;
     private final Rgb fallbackColor;
     private final List<CelestialBody> satellites;
+    private final PlanetaryRings rings;
 
     private CelestialBody(Builder builder) {
         this.name = builder.name;
@@ -29,6 +31,7 @@ public final class CelestialBody {
         this.texture = builder.texture;
         this.fallbackColor = builder.fallbackColor;
         this.satellites = List.copyOf(builder.satellites);
+        this.rings = builder.rings;
     }
 
     public static Builder builder(String name) {
@@ -79,6 +82,10 @@ public final class CelestialBody {
         return satellites;
     }
 
+    public Optional<PlanetaryRings> getRings() {
+        return Optional.ofNullable(rings);
+    }
+
     @Override
     public String toString() {
         return "CelestialBody[" + name + "]";
@@ -110,6 +117,7 @@ public final class CelestialBody {
         private float axialTiltDegrees;
         private String texture = "";
         private Rgb fallbackColor = Rgb.WHITE;
+        private PlanetaryRings rings;
 
         private Builder(String name) {
             if (name == null || name.isBlank()) {
@@ -156,6 +164,11 @@ public final class CelestialBody {
 
         public Builder fallbackColor(Rgb fallbackColor) {
             this.fallbackColor = Objects.requireNonNull(fallbackColor, "fallbackColor");
+            return this;
+        }
+
+        public Builder rings(PlanetaryRings rings) {
+            this.rings = Objects.requireNonNull(rings, "rings");
             return this;
         }
 

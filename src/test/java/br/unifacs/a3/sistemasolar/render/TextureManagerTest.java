@@ -9,6 +9,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.List;
 import java.util.Set;
 import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
@@ -20,9 +21,10 @@ class TextureManagerTest {
     private final CelestialBody sun = SolarSystemCatalog.createSun();
 
     @Test
-    void collectsOneTexturePerBodyInTheTree() {
+    void collectsBodyAndRingTexturesInTheTree() {
         Set<String> names = TextureManager.textureNames(sun);
-        assertEquals(10, names.size());
+        assertEquals(11, names.size());
+        assertTrue(names.contains("saturno_anel.png"));
         assertTrue(names.contains("sol.jpg"));
         assertTrue(names.contains("lua.jpg"));
     }
@@ -36,7 +38,7 @@ class TextureManagerTest {
 
     @Test
     void texturesAreEquirectangular2k() throws IOException {
-        for (String name : TextureManager.textureNames(sun)) {
+        for (String name : bodyTextureNames()) {
             BufferedImage image = read(TextureManager.resourceFor(name).orElseThrow());
             assertEquals(2048, image.getWidth(), name);
             assertEquals(1024, image.getHeight(), name);
@@ -71,6 +73,17 @@ class TextureManagerTest {
     void bodiesWithoutTextureAreSkipped() {
         CelestialBody plain = CelestialBody.builder("Sem textura").build();
         assertTrue(TextureManager.textureNames(plain).isEmpty());
+    }
+
+    @Test
+    void ringTextureHasAlphaChannel() throws IOException {
+        BufferedImage ring = read(TextureManager.resourceFor("saturno_anel.png").orElseThrow());
+        assertTrue(ring.getColorModel().hasAlpha());
+        assertTrue(ring.getWidth() > ring.getHeight());
+    }
+
+    private List<String> bodyTextureNames() {
+        return TextureManager.textureNames(sun).stream().filter(name -> name.endsWith(".jpg")).toList();
     }
 
     private static BufferedImage read(URL resource) throws IOException {
