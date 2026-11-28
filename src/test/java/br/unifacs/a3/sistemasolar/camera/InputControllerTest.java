@@ -1,0 +1,153 @@
+package br.unifacs.a3.sistemasolar.camera;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import br.unifacs.a3.sistemasolar.camera.InputController.Command;
+import br.unifacs.a3.sistemasolar.math.Vec3;
+import br.unifacs.a3.sistemasolar.modelo.SimulationClock;
+import java.awt.event.KeyEvent;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+
+class InputControllerTest {
+
+    private static final float TOLERANCE = 1e-4f;
+
+    private final Camera camera = new Camera();
+    private final SimulationClock clock = new SimulationClock();
+    private final AtomicInteger exitRequests = new AtomicInteger();
+    private final InputController input = new InputController(camera, clock, exitRequests::incrementAndGet);
+
+    @Test
+    void inputIsOnlyAppliedWhenFrameAppliesIt() {
+        input.rotateDrag(100, 0);
+        input.wheel(1);
+        input.keyPressed(KeyEvent.VK_SPACE, ' ');
+
+        assertEquals(Camera.INITIAL_YAW_DEGREES, camera.getYawDegrees());
+        assertEquals(Camera.INITIAL_DISTANCE, camera.getDistance());
+        assertFalse(clock.isPaused());
+
+        input.applyPending();
+
+        assertEquals(360f - 100 * InputController.ROTATE_DEGREES_PER_PIXEL, camera.getYawDegrees(), TOLERANCE);
+        assertEquals(Camera.INITIAL_DISTANCE * 1.1f, camera.getDistance(), 1e-3f);
+        assertTrue(clock.isPaused());
+    }
+
+    @Test
+    void pendingInputIsConsumedOnce() {
+        input.rotateDrag(10, 10);
+        input.applyPending();
+        float yaw = camera.getYawDegrees();
+        float pitch = camera.getPitchDegrees();
+
+        input.applyPending();
+
+        assertEquals(yaw, camera.getYawDegrees());
+        assertEquals(pitch, camera.getPitchDegrees());
+    }
+
+    @Test
+    void dragsAccumulateBetweenFrames() {
+        input.rotateDrag(0, 10);
+        input.rotateDrag(0, 20);
+        input.applyPending();
+        assertEquals(Camera.INITIAL_PITCH_DEGREES + 30 * InputController.ROTATE_DEGREES_PER_PIXEL,
+                camera.getPitchDegrees(), TOLERANCE);
+    }
+
+    @Test
+    void panIsProportionalToDistance() {
+        Vec3 nearPan = panTargetOffset(20f, 100);
+        Vec3 farPan = panTargetOffset(200f, 100);
+        assertEquals(10f * nearPan.length(), farPan.length(), 1e-3f);
+        assertEquals(100 * InputController.PAN_PER_PIXEL_PER_DISTANCE * 20f, nearPan.length(), 1e-3f);
+    }
+
+    @Test
+    void draggingRightMovesTargetToScreenLeft() {
+        Vec3 offset = panTargetOffset(50f, 40);
+        assertTrue(offset.dot(camera.screenRight()) < 0f);
+        assertEquals(0f, offset.dot(camera.screenUp()), TOLERANCE);
+    }
+
+    @Test
+    void draggingDownMovesTargetUp() {
+        camera.reset();
+        input.panDrag(0, 40);
+        input.applyPending();
+        assertTrue(camera.getTarget().dot(camera.screenUp()) > 0f);
+    }
+
+    @Test
+    void cameraKeepsRespondingWhileSimulationIsPaused() {
+        input.keyPressed(KeyEvent.VK_SPACE, ' ');
+        input.applyPending();
+        double pausedDays = clock.getDays();
+
+        input.rotateDrag(50, 0);
+        input.applyPending();
+        clock.advance(1.0);
+
+        assertTrue(clock.isPaused());
+        assertEquals(pausedDays, clock.getDays());
+        assertEquals(360f - 50 * InputController.ROTATE_DEGREES_PER_PIXEL, camera.getYawDegrees(), TOLERANCE);
+    }
+
+    @Test
+    void timeKeysControlClock() {
+        input.keyPressed(KeyEvent.VK_ADD, '+');
+        input.keyPressed(KeyEvent.VK_ADD, '+');
+        input.keyPressed(KeyEvent.VK_SUBTRACT, '-');
+        input.applyPending();
+        assertEquals(SimulationClock.DEFAULT_DAYS_PER_SECOND * 2, clock.getDaysPerSecond(), 1e-9);
+    }
+
+    @Test
+    void resetKeyRestoresCameraAndTime() {
+        input.rotateDrag(80, 40);
+        input.panDrag(30, 30);
+        input.keyPressed(KeyEvent.VK_ADD, '+');
+        input.applyPending();
+        clock.advance(2.0);
+
+        input.keyPressed(KeyEvent.VK_R, 'r');
+        input.applyPending();
+
+        assertEquals(0.0, clock.getDays());
+        assertEquals(SimulationClock.DEFAULT_DAYS_PER_SECOND, clock.getDaysPerSecond());
+        assertEquals(Vec3.ZERO, camera.getTarget());
+        assertEquals(Camera.INITIAL_YAW_DEGREES, camera.getYawDegrees());
+        assertEquals(Camera.INITIAL_PITCH_DEGREES, camera.getPitchDegrees());
+    }
+
+    @Test
+    void escapeRequestsExitImmediately() {
+        input.keyPressed(KeyEvent.VK_ESCAPE, (char) 27);
+        assertEquals(1, exitRequests.get());
+    }
+
+    @Test
+    void keyMappingCoversMainKeyboardAndNumpad() {
+        assertEquals(Optional.of(Command.SPEED_UP), InputController.commandFor(KeyEvent.VK_EQUALS, '='));
+        assertEquals(Optional.of(Command.SPEED_UP), InputController.commandFor(KeyEvent.VK_EQUALS, '+'));
+        assertEquals(Optional.of(Command.SPEED_UP), InputController.commandFor(KeyEvent.VK_PLUS, '+'));
+        assertEquals(Optional.of(Command.SLOW_DOWN), InputController.commandFor(KeyEvent.VK_MINUS, '-'));
+        assertEquals(Optional.of(Command.SLOW_DOWN), InputController.commandFor(KeyEvent.VK_SUBTRACT, '-'));
+        assertEquals(Optional.of(Command.TOGGLE_PAUSE), InputController.commandFor(KeyEvent.VK_SPACE, ' '));
+        assertEquals(Optional.of(Command.RESET), InputController.commandFor(KeyEvent.VK_R, 'r'));
+        assertEquals(Optional.empty(), InputController.commandFor(KeyEvent.VK_Q, 'q'));
+    }
+
+    private Vec3 panTargetOffset(float distance, int dragPixels) {
+        camera.reset();
+        camera.setDistance(distance);
+        input.panDrag(dragPixels, 0);
+        input.applyPending();
+        return camera.getTarget();
+    }
+}
