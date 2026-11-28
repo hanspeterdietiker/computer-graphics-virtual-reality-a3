@@ -197,6 +197,14 @@ class InputControllerTest {
     }
 
     @Test
+    void helpKeyTogglesHelpOnFrame() {
+        input.keyPressed(KeyEvent.VK_H, 'h');
+        assertTrue(scene.viewOptions().isHelpVisible());
+        input.applyPending();
+        assertFalse(scene.viewOptions().isHelpVisible());
+    }
+
+    @Test
     void escapeRequestsExitImmediately() {
         input.keyPressed(KeyEvent.VK_ESCAPE, (char) 27);
         assertEquals(1, exitRequests.get());
@@ -213,6 +221,7 @@ class InputControllerTest {
         assertEquals(Optional.of(Command.RESET), InputController.commandFor(KeyEvent.VK_R, 'r'));
         assertEquals(Optional.of(Command.TOGGLE_LIGHTING), InputController.commandFor(KeyEvent.VK_L, 'l'));
         assertEquals(Optional.of(Command.TOGGLE_ORBITS), InputController.commandFor(KeyEvent.VK_O, 'o'));
+        assertEquals(Optional.of(Command.TOGGLE_HELP), InputController.commandFor(KeyEvent.VK_H, 'h'));
         assertEquals(Optional.empty(), InputController.commandFor(KeyEvent.VK_Q, 'q'));
     }
 

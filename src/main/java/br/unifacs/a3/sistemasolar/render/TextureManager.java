@@ -52,6 +52,12 @@ public final class TextureManager {
         gl.glMatrixMode(GLMatrixFunc.GL_MODELVIEW);
     }
 
+    public static void resetTextureMatrix(GL2 gl) {
+        gl.glMatrixMode(GL.GL_TEXTURE);
+        gl.glLoadIdentity();
+        gl.glMatrixMode(GLMatrixFunc.GL_MODELVIEW);
+    }
+
     public Optional<Texture> textureFor(PlanetaryRings rings) {
         return textureNamed(rings.texture());
     }
