@@ -11,6 +11,7 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import javax.swing.SwingUtilities;
@@ -20,7 +21,18 @@ public final class InputController extends MouseAdapter implements KeyListener {
     static final float ROTATE_DEGREES_PER_PIXEL = 0.3f;
     static final float PAN_PER_PIXEL_PER_DISTANCE = 0.0015f;
 
-    enum Command { TOGGLE_PAUSE, SPEED_UP, SLOW_DOWN, RESET, TOGGLE_LIGHTING }
+    enum Command { TOGGLE_PAUSE, SPEED_UP, SLOW_DOWN, RESET, TOGGLE_LIGHTING, TOGGLE_ORBITS }
+
+    private static final Map<Integer, Command> KEY_COMMANDS = Map.ofEntries(
+            Map.entry(KeyEvent.VK_SPACE, Command.TOGGLE_PAUSE),
+            Map.entry(KeyEvent.VK_R, Command.RESET),
+            Map.entry(KeyEvent.VK_L, Command.TOGGLE_LIGHTING),
+            Map.entry(KeyEvent.VK_O, Command.TOGGLE_ORBITS),
+            Map.entry(KeyEvent.VK_ADD, Command.SPEED_UP),
+            Map.entry(KeyEvent.VK_PLUS, Command.SPEED_UP),
+            Map.entry(KeyEvent.VK_EQUALS, Command.SPEED_UP),
+            Map.entry(KeyEvent.VK_SUBTRACT, Command.SLOW_DOWN),
+            Map.entry(KeyEvent.VK_MINUS, Command.SLOW_DOWN));
 
     private final Camera camera;
     private final SimulationClock clock;
@@ -75,22 +87,13 @@ public final class InputController extends MouseAdapter implements KeyListener {
     }
 
     static Optional<Command> commandFor(int keyCode, char keyChar) {
-        if (keyCode == KeyEvent.VK_SPACE) {
-            return Optional.of(Command.TOGGLE_PAUSE);
-        }
-        if (keyCode == KeyEvent.VK_L) {
-            return Optional.of(Command.TOGGLE_LIGHTING);
-        }
-        if (keyCode == KeyEvent.VK_R) {
-            return Optional.of(Command.RESET);
-        }
-        if (isSpeedUpKey(keyCode, keyChar)) {
+        if (keyChar == '+') {
             return Optional.of(Command.SPEED_UP);
         }
-        if (isSlowDownKey(keyCode, keyChar)) {
+        if (keyChar == '-') {
             return Optional.of(Command.SLOW_DOWN);
         }
-        return Optional.empty();
+        return Optional.ofNullable(KEY_COMMANDS.get(keyCode));
     }
 
     @Override
@@ -143,20 +146,12 @@ public final class InputController extends MouseAdapter implements KeyListener {
             case SPEED_UP -> clock.speedUp();
             case SLOW_DOWN -> clock.slowDown();
             case TOGGLE_LIGHTING -> viewOptions.toggleLighting();
+            case TOGGLE_ORBITS -> viewOptions.toggleOrbits();
             case RESET -> {
                 clock.reset();
                 camera.reset();
             }
         }
-    }
-
-    private static boolean isSpeedUpKey(int keyCode, char keyChar) {
-        return keyChar == '+' || keyCode == KeyEvent.VK_ADD || keyCode == KeyEvent.VK_PLUS
-                || keyCode == KeyEvent.VK_EQUALS;
-    }
-
-    private static boolean isSlowDownKey(int keyCode, char keyChar) {
-        return keyChar == '-' || keyCode == KeyEvent.VK_SUBTRACT || keyCode == KeyEvent.VK_MINUS;
     }
 
     private static final class PendingInput {
