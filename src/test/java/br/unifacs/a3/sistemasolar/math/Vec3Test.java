@@ -66,6 +66,15 @@ class Vec3Test {
     }
 
     @Test
+    void lerpInterpolatesLinearly() {
+        Vec3 a = new Vec3(0, 10, -4);
+        Vec3 b = new Vec3(10, 20, 4);
+        assertVec(a, a.lerp(b, 0f));
+        assertVec(b, a.lerp(b, 1f));
+        assertVec(new Vec3(5, 15, 0), a.lerp(b, 0.5f));
+    }
+
+    @Test
     void operationsDoNotMutateOperands() {
         Vec3 a = new Vec3(1, 2, 3);
         a.add(Vec3.UNIT_X);

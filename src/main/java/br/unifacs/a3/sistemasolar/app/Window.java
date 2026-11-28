@@ -40,8 +40,9 @@ public final class Window {
         canvas = new GLCanvas(capabilities);
         canvas.setPreferredSize(new Dimension(WIDTH, HEIGHT));
         Scene scene = Scene.solarSystem();
-        InputController input = new InputController(scene, this::close);
-        canvas.addGLEventListener(new Renderer(scene, wireframe, input::applyPending));
+        CameraFocus focus = new CameraFocus(scene.camera(), scene.sun());
+        InputController input = new InputController(scene, focus, this::close);
+        canvas.addGLEventListener(new Renderer(scene, wireframe, new FrameUpdater(input, scene.clock(), focus)));
         registerInput(input);
 
         animator = new FPSAnimator(canvas, FPS, true);
