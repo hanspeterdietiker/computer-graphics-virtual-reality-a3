@@ -1,6 +1,7 @@
 package br.unifacs.a3.sistemasolar.render;
 
 import br.unifacs.a3.sistemasolar.modelo.CelestialBody;
+import br.unifacs.a3.sistemasolar.modelo.PlanetaryRings;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GLException;
@@ -43,6 +44,10 @@ public final class TextureManager {
         gl.glMatrixMode(GLMatrixFunc.GL_MODELVIEW);
     }
 
+    public Optional<Texture> textureFor(PlanetaryRings rings) {
+        return Optional.ofNullable(textures.get(rings.texture()));
+    }
+
     public int loadedCount() {
         return textures.size();
     }
@@ -69,6 +74,7 @@ public final class TextureManager {
         if (!body.getTexture().isBlank()) {
             names.add(body.getTexture());
         }
+        body.getRings().ifPresent(rings -> names.add(rings.texture()));
         body.getSatellites().forEach(satellite -> collectTextureNames(satellite, names));
     }
 
