@@ -2,6 +2,7 @@ package br.unifacs.a3.sistemasolar.render;
 
 import br.unifacs.a3.sistemasolar.camera.Camera;
 import br.unifacs.a3.sistemasolar.modelo.CelestialBody;
+import br.unifacs.a3.sistemasolar.modelo.PlanetaryRings;
 import br.unifacs.a3.sistemasolar.modelo.Rgb;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
@@ -10,6 +11,8 @@ import com.jogamp.opengl.GLAutoDrawable;
 import com.jogamp.opengl.GLEventListener;
 import com.jogamp.opengl.fixedfunc.GLMatrixFunc;
 import com.jogamp.opengl.util.texture.Texture;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.DoubleConsumer;
@@ -26,6 +29,7 @@ public final class Renderer implements GLEventListener {
     private final SphereMesh sphere = new SphereMesh();
     private final OrbitRing orbitRing = new OrbitRing();
     private final TextureManager textures = new TextureManager();
+    private final Map<PlanetaryRings, RingMesh> ringMeshes = new HashMap<>();
 
     private boolean hasPreviousFrame;
     private long previousFrameNanos;
@@ -108,9 +112,7 @@ public final class Renderer implements GLEventListener {
 
     private void drawScene(GL2 gl, double days) {
         drawBody(gl, scene.sun(), days);
-        if (scene.viewOptions().areOrbitsVisible()) {
-            drawOrbits(gl, scene.sun(), days);
-        }
+        drawTranslucentOverlays(gl, scene.sun(), days);
     }
 
     @Override
@@ -168,14 +170,24 @@ public final class Renderer implements GLEventListener {
         gl.glPopMatrix();
     }
 
-    private void drawOrbits(GL2 gl, CelestialBody parent, double days) {
+    private void drawTranslucentOverlays(GL2 gl, CelestialBody parent, double days) {
         for (CelestialBody body : parent.getSatellites()) {
-            orbitRing.draw(gl, body.getOrbitalDistance());
+            if (scene.viewOptions().areOrbitsVisible()) {
+                orbitRing.draw(gl, body.getOrbitalDistance());
+            }
             gl.glPushMatrix();
             gl.glMultMatrixf(CelestialTransforms.orbit(body, days).toArray(), 0);
-            drawOrbits(gl, body, days);
+            body.getRings().ifPresent(rings -> drawRings(gl, body, rings));
+            drawTranslucentOverlays(gl, body, days);
             gl.glPopMatrix();
         }
+    }
+
+    private void drawRings(GL2 gl, CelestialBody body, PlanetaryRings rings) {
+        gl.glPushMatrix();
+        gl.glMultMatrixf(CelestialTransforms.ringFrame(body).toArray(), 0);
+        ringMeshes.computeIfAbsent(rings, RingMesh::new).draw(gl, textures.textureFor(rings));
+        gl.glPopMatrix();
     }
 
     private void drawSphere(GL2 gl, CelestialBody body, double days) {

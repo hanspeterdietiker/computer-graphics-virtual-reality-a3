@@ -25,6 +25,10 @@ public final class CelestialTransforms {
         return frame.transformPoint(Vec3.ZERO);
     }
 
+    public static Mat4 ringFrame(CelestialBody body) {
+        return Mat4.rotateZ(body.getAxialTiltDegrees()).multiply(Mat4.scale(body.getRadius()));
+    }
+
     public static Mat4 local(CelestialBody body, double days) {
         return Mat4.rotateZ(body.getAxialTiltDegrees())
                 .multiply(Mat4.rotateY(body.rotationAngle(days * ROTATION_VISUAL_FACTOR)))
