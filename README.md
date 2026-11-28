@@ -24,6 +24,7 @@
 ## 📑 Sumário
 
 - [Descrição do Projeto](#-descrição-do-projeto)
+- [Capturas de Tela](#️-capturas-de-tela)
 - [Integrantes do Grupo](#-integrantes-do-grupo)
 - [Tecnologias](#️-tecnologias)
 - [Arquitetura do Código](#️-arquitetura-do-código)
@@ -45,11 +46,22 @@ A simulação apresenta o Sol, os 8 planetas e a Lua em um ambiente 3D, aplicand
 
 **Principais características:**
 
-- 🪐 Hierarquia de transformações `Sol → Planeta → Lua`
+- 🪐 Hierarquia de transformações `Sol → Planeta → Lua`, com períodos e inclinações reais
 - ⏱️ Animação a 60 FPS com *delta time*, independente da taxa de quadros
-- 🎥 Câmera orbital com rotação, pan e zoom
-- 💡 Iluminação a partir do Sol e texturas nos corpos celestes
-- 🧪 Matemática (vetores, matrizes e malha esférica) coberta por testes unitários
+- 🎥 Câmera orbital com rotação, pan, zoom e foco que acompanha o corpo escolhido
+- 💡 Iluminação a partir do Sol, texturas 2K, anéis de Saturno e fundo estrelado
+- 📟 HUD com FPS, tempo simulado, velocidade, corpo em foco e legenda dos controles
+- 🧪 Matemática e modelo cobertos por testes unitários (cobertura ≥ 80% verificada no build)
+
+---
+
+## 🖼️ Capturas de Tela
+
+![Visão geral do Sistema Solar com órbitas, fundo estrelado e HUD](docs/imagens/visao-geral.jpg)
+
+| Foco na Terra (`3`) | Foco em Saturno (`6`) |
+|---|---|
+| ![Terra iluminada pelo Sol, com a Lua e sua órbita](docs/imagens/foco-terra.jpg) | ![Saturno com os anéis inclinados](docs/imagens/saturno.jpg) |
 
 ---
 
@@ -70,8 +82,8 @@ A simulação apresenta o Sol, os 8 planetas e a Lua em um ambiente 3D, aplicand
 | Binding OpenGL | **JOGL 2.5.0** | Integração com Swing via `GLCanvas` |
 | Perfil OpenGL | **GL2** (pipeline fixo + VBO) | Permite mostrar a hierarquia de transformações de forma didática com `glPushMatrix`/`glPopMatrix` |
 | Build | **Maven** (com Maven Wrapper) | Resolve dependências e nativos do JOGL; abre em IntelliJ e Eclipse |
-| Testes | **JUnit 5** | Testa a matemática sem precisar de contexto gráfico |
-| CI | **GitHub Actions** | Compila e roda os testes a cada *push* e *pull request* na `main` |
+| Testes | **JUnit 5** + **JaCoCo** | Testa a matemática e o modelo sem contexto gráfico; o build exige ≥ 80% de cobertura em `math` e `modelo` |
+| CI | **GitHub Actions** | Roda `mvnw verify` (testes + cobertura) a cada *push* e *pull request* na `main` |
 
 ---
 
@@ -81,22 +93,30 @@ O projeto é modular, separando janela, renderização, simulação, câmera e m
 
 ```
 src/main/java/br/unifacs/a3/sistemasolar/
-├── Main.java        # ponto de entrada: valida o ambiente e abre a janela
-├── app/             # Window: JFrame 1280×720 + GLCanvas + FPSAnimator (60 FPS)
-├── render/          # Renderer (GLEventListener), SphereMesh (UV-sphere em VBO), MeshData
-├── modelo/          # corpos celestes, catálogo de dados e relógio da simulação
-├── camera/          # câmera orbital e controle de entrada (mouse/teclado)
+├── Main.java        # ponto de entrada: valida o ambiente, lê as flags e abre a janela
+├── app/             # Window, InputController, CameraFocus, FrameUpdater
+├── render/          # Renderer, SphereMesh, CelestialTransforms, Lighting, TextureManager,
+│                    # OrbitRing, RingMesh, StarrySky, Hud, Scene, ViewOptions, RenderSettings
+├── modelo/          # CelestialBody, PlanetaryRings, SolarSystemCatalog, SimulationClock
+├── camera/          # Camera (projeção perspectiva + lookAt orbital)
 ├── math/            # Vec3 e Mat4 (column-major)
 └── exception/       # AwtInternalsNotOpenException
+src/main/resources/texturas/   # 10 mapas 2K dos corpos, anel de Saturno e Via Láctea
 ```
 
 | Componente | Responsabilidade |
 |---|---|
-| **Main / Window** | Ponto de entrada da aplicação. Cria a interface (Swing) e inicializa o contexto OpenGL com JOGL. |
-| **Renderer** | Contém o loop principal (`display`), responsável por redesenhar a cena e aplicar iluminação e texturas. |
-| **SphereMesh** | Gera a malha esférica (posições, normais, UVs e índices) uma única vez e a reutiliza para todos os corpos. |
-| **Corpo celeste** | Abstrai os planetas e o Sol: raio, distância orbital, períodos de translação e rotação, inclinação do eixo e textura. |
-| **Câmera** | Gerencia as matrizes de projeção e visualização, permitindo navegar pelo espaço 3D (pan, zoom e rotação). |
+| **Main / Window** | Ponto de entrada. Cria o `JFrame` 1280×720 com `GLCanvas`, o `FPSAnimator` (60 FPS) e liga cena, entrada e renderização. |
+| **InputController** | Registra mouse e teclado na thread do AWT; as ações pendentes são aplicadas só no início de cada quadro (sem condição de corrida com o animator). |
+| **FrameUpdater** | Ordem de cada quadro: aplica a entrada → avança o relógio → atualiza o foco da câmera. |
+| **CameraFocus** | Teclas `0`–`8`: leva a câmera até o corpo em 0,5 s e passa a segui-lo, calculando a posição mundial com `Mat4`. |
+| **Renderer** | `GLEventListener`: fundo estrelado → corpos (hierarquia com `glPushMatrix`/`glPopMatrix`) → órbitas e anéis translúcidos → HUD. |
+| **CelestialTransforms** | Monta as matrizes de órbita `R_y(θ)·T(d)` e locais `R_z(inclinação)·R_y(rotação)·S(r)` de cada corpo. |
+| **SphereMesh** | Gera a UV-sphere (posições, normais, UVs e índices) uma única vez, em VBO, e a reutiliza para todos os corpos. |
+| **Lighting / TextureManager** | `GL_LIGHT0` pontual no Sol; texturas carregadas com mipmaps e cor *fallback* se faltarem. |
+| **CelestialBody / SolarSystemCatalog** | Dados de cada corpo (raio, distância, períodos, inclinação, textura, anéis, satélites) e a árvore Sol → planetas → Lua. |
+| **SimulationClock** | Tempo simulado em dias, pausa e velocidade (0,125 a 512 dias/s). |
+| **Camera** | Matrizes de projeção e de visão a partir de alvo, yaw, pitch e distância; rotação, pan e zoom com limites. |
 | **Vec3 / Mat4** | Operações vetoriais e matriciais usadas em toda a cena. |
 
 ---
@@ -140,6 +160,13 @@ O projeto faz uso intenso de modelos matemáticos da computação gráfica:
 - O **JOGL 2.5.0** e os nativos de Windows, Linux e macOS são baixados automaticamente pelo Maven (repositório da JogAmp).
 - Driver de vídeo com suporte ao perfil **OpenGL GL2**.
 
+### Obter o código
+
+```bash
+git clone https://github.com/hanspeterdietiker/computer-graphics-virtual-reality-A3.git
+cd computer-graphics-virtual-reality-A3
+```
+
 ### Compilar, testar e executar
 
 **Windows (PowerShell / cmd)**
@@ -147,6 +174,7 @@ O projeto faz uso intenso de modelos matemáticos da computação gráfica:
 ```powershell
 .\mvnw.cmd clean package       # compila, roda os testes e gera o JAR em target/
 .\mvnw.cmd test                # roda apenas os testes (JUnit 5)
+.\mvnw.cmd verify              # testes + verificação de cobertura (relatório em target/site/jacoco)
 .\mvnw.cmd compile exec:java   # executa a aplicação
 ```
 
@@ -155,13 +183,20 @@ O projeto faz uso intenso de modelos matemáticos da computação gráfica:
 ```bash
 ./mvnw clean package
 ./mvnw test
+./mvnw verify
 ./mvnw compile exec:java
 ```
 
-Para visualizar a malha em **modo wireframe**, passe o argumento `--wireframe`:
+### Opções de execução
+
+| Argumento | Efeito |
+|---|---|
+| `--wireframe` | Desenha as malhas em modo linha (`glPolygonMode(GL_LINE)`), sem o fundo estrelado |
+| `--debug-gl` | Envolve o contexto com `DebugGL2`: qualquer erro OpenGL vira exceção no console |
 
 ```bash
 ./mvnw compile exec:java -Dexec.args="--wireframe"
+./mvnw compile exec:java -Dexec.args="--debug-gl"
 ```
 
 ### Abrir na IDE
@@ -182,21 +217,18 @@ Execute a classe `br.unifacs.a3.sistemasolar.Main` adicionando nas **VM options*
 
 ## 🎮 Controles
 
-> [!NOTE]
-> Controles planejados para a versão final (em desenvolvimento).
-
 | Entrada | Ação |
 |---|---|
-| Arrastar com botão esquerdo | Rotacionar a câmera |
-| Arrastar com botão direito | Pan (mover o alvo da câmera) |
-| Roda do mouse | Zoom |
-| `0` – `8` | Focar no Sol (0) ou no planeta *n* |
-| `Espaço` | Pausar / retomar a simulação |
-| `+` / `-` | Acelerar / desacelerar o tempo |
+| Arrastar com botão esquerdo | Rotacionar a câmera (yaw/pitch, pitch limitado a ±89°) |
+| Arrastar com botão direito | Pan no plano da tela, proporcional à distância (libera o foco) |
+| Roda do mouse | Zoom (distância de 3 a 400) |
+| `0` – `8` | Focar no Sol (`0`) ou no planeta *n* (`1` Mercúrio … `8` Netuno), no teclado principal ou numérico |
+| `Espaço` | Pausar / retomar a simulação (a câmera continua respondendo) |
+| `+` / `-` | Dobrar / reduzir à metade a velocidade (padrão 10 dias/s) |
 | `O` | Mostrar / esconder órbitas |
 | `L` | Ligar / desligar iluminação |
-| `R` | Resetar câmera e tempo |
-| `H` | Mostrar / esconder a ajuda na tela |
+| `R` | Resetar câmera, foco e tempo |
+| `H` | Mostrar / esconder a legenda de controles no HUD |
 | `Esc` | Sair |
 
 ---
