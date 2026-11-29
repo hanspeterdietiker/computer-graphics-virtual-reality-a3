@@ -17,6 +17,7 @@
 |---|---|
 | 🏫 **Instituição** | UNIFACS |
 | 👨‍🏫 **Professor** | Enderson Nobre Santos |
+| 👥 **Integrantes** | Hanspeter Dietiker<br>Edioelson Júnior A. B. Teixeira |
 | 📅 **Entrega** | 03/12/2026 |
 
 ---
