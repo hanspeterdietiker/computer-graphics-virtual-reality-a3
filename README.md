@@ -156,6 +156,7 @@ O projeto faz uso intenso de modelos matemáticos da computação gráfica:
 ### Pré-requisitos
 
 - **JDK 17** (ou superior), com a variável `JAVA_HOME` apontando para ele.
+- **Git**, para clonar o repositório.
 - **Maven não é necessário:** o projeto inclui o Maven Wrapper (`mvnw` / `mvnw.cmd`), que baixa o Maven 3.9.9 na primeira execução.
 - O **JOGL 2.5.0** e os nativos de Windows, Linux e macOS são baixados automaticamente pelo Maven (repositório da JogAmp).
 - Driver de vídeo com suporte ao perfil **OpenGL GL2**.
